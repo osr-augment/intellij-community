@@ -6,7 +6,7 @@
 |-------|-------|
 | **Plugin ID** | `com.augmentcode` |
 | **Plugin Name** | Augment: AI coding assistant for professionals |
-| **Nightly Version** | 0.436.0-nightly |
+| **Nightly Version** | 0.437.0-nightly (latest as of 2026-02-27) |
 | **Stable Version** | 0.416.6-stable |
 | **Vendor** | Augment Computing |
 | **IDE Compatibility** | IntelliJ IDEA 2024.2 - 2026.1 (build 242.0 - 261.99999) |

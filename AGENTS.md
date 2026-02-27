@@ -107,3 +107,37 @@ Available via ijproxy or JetBrains MCP. Use these for semantic operations; avoid
 ## Individual Preferences
 
 **Local Preferences:** @./.ai/local.md
+
+## Cursor Cloud specific instructions
+
+### Environment overview
+
+This is the IntelliJ IDEA Community Edition monorepo. Build system is Bazel (JetBrains fork 8.4.2) via `./bazel.cmd` which auto-downloads Bazelisk. Java 21 (JetBrains Runtime) is fetched automatically by Bazel toolchain rules.
+
+### Android modules
+
+The `android/` directory must exist for Bazel to resolve all modules listed in `.idea/modules.xml`. It is cloned from `git://git.jetbrains.org/idea/android.git` (shallow: `--depth 1`). Without it, `tests.cmd` and `bazel test` on targets with transitive JPS dynamic deps will fail with `FileNotFoundException` for `android/*.iml` files.
+
+### Building
+
+- **Build a module:** `./bazel.cmd build //platform/util` (or any `//path:target`)
+- **Build full IDE binary:** `./bazel.cmd build //:main_run --jobs=2 --local_resources=memory=HOST_RAM*.5 --worker_max_multiplex_instances=JvmCompile=1`
+- On a 16GB / 4-core Cloud VM, default parallelism causes OOM worker crashes. Always pass `--jobs=2 --local_resources=memory=HOST_RAM*.5` (optionally `--worker_max_multiplex_instances=JvmCompile=1`) when building large targets.
+
+### Running tests
+
+- **Direct Bazel (preferred on Cloud VMs):** `./bazel.cmd test //platform/util:util-tests_test --test_filter=com.intellij.util.ArrayUtilTest --test_output=streamed --jobs=2 --local_resources=memory=HOST_RAM*.5`
+- Use `bazel query 'kind(".*_test", //path/to/module/...)'` to discover test targets.
+- `./tests.cmd` builds ALL community targets before running tests; it requires >16GB RAM and will likely OOM on Cloud VMs. Use direct `bazel test` instead.
+
+### Running the IDE
+
+- `./bazel.cmd run //:main_run` builds and launches IntelliJ IDEA CE. Requires `DISPLAY` to be set (`:1` on Cloud VMs).
+- The community repo is missing `idea/ApplicationInfo.xml` (proprietary resource), so the IDE will start but crash early. This is expected in the open-source community checkout.
+- For full IDE testing, use `installers.cmd` to build distribution packages instead.
+
+### Key gotchas
+
+- Bazel server (`bazel.cmd`) allocates up to 12GB heap (`-Xmx12g`). Combined with worker processes, memory is tight on 16GB VMs.
+- First build is slow (~5-10 min for a medium module) as it fetches external deps and compiles from scratch. Subsequent builds use disk cache.
+- `./build/jpsModelToBazelCommunityOnly.cmd` regenerates BUILD.bazel from .iml files (community-only variant).
